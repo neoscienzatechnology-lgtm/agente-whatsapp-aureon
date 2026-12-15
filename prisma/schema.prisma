@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+  // For PostgreSQL in production, change provider to "postgresql"
+  // and point DATABASE_URL to the production connection string.
+}
+
+model Contact {
+  id            String         @id @default(cuid())
+  phone         String         @unique
+  name          String?
+  company       String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  conversations Conversation[]
+  leads         Lead[]
+}
+
+model Conversation {
+  id        String             @id @default(cuid())
+  contactId String
+  contact   Contact            @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  status         String        @default("ACTIVE")
+  summary        String?
+  lastFollowUpAt DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  messages       Message[]
+
+  @@index([contactId, status])
+}
+
+model Message {
+  id                String      @id @default(cuid())
+  conversationId    String
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  whatsappMessageId String?     @unique
+  role              String
+  content           String
+  createdAt         DateTime    @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Lead {
+  id             String     @id @default(cuid())
+  contactId      String
+  contact        Contact    @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  name           String
+  company        String
+  desiredService String
+  budget         String
+  urgency        String
+  notes          String
+  status         String   @default("NEW")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([contactId, status])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
